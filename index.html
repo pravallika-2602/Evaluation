@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Live Programming Evaluation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+      max-width: 900px;
+      margin: auto;
+    }
+    h1, h2 {
+      text-align: center;
+    }
+    form {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+    input[type="number"], input[type="text"], input[type="email"], textarea {
+      width: 100%;
+      padding: 10px;
+      font-size: 15px;
+      margin-top: 5px;
+    }
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 16px;
+      background: #007acc;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .email-button {
+      background: #27ae60;
+    }
+    .reset-button {
+      background: #c0392b;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      margin-top: 20px;
+    }
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+    th {
+      background-color: #007acc;
+      color: white;
+    }
+    .leaderboard-section {
+      background: #eafaf1;
+      padding: 20px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Live Programming Evaluation System</h1>
+
+  <form id="evalForm">
+    <label>Participant Name:</label>
+    <input type="text" id="name" required>
+
+    <label>Email:</label>
+    <input type="email" id="email" required>
+
+    <label>Speaking (out of 10):</label>
+    <input type="number" id="speaking" min="0" max="10" required>
+
+    <label>Explanation (out of 10):</label>
+    <input type="number" id="explanation" min="0" max="10" required>
+
+    <label>Code Execution (out of 10):</label>
+    <input type="number" id="execution" min="0" max="10" required>
+
+    <label>Questions Answered (out of 10):</label>
+    <input type="number" id="questions" min="0" max="10" required>
+
+    <label>Feedback (What to Like / Improve):</label>
+    <textarea id="feedback" rows="4"></textarea>
+
+    <button type="submit">Evaluate & Add to Leaderboard</button>
+  </form>
+
+  <div class="leaderboard-section">
+    <h2>🏆 Leaderboard</h2>
+    <table id="leaderboard">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Total</th>
+          <th>Speaking</th>
+          <th>Explanation</th>
+          <th>Execution</th>
+          <th>Questions</th>
+          <th>Feedback</th>
+          <th>Mail</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div style="text-align:center; margin-top: 20px;">
+      <button class="reset-button" onclick="resetAll()">🔁 Reset Leaderboard</button>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('evalForm');
+    const tbody = document.querySelector('#leaderboard tbody');
+    let scores = JSON.parse(localStorage.getItem('leaderboard') || '[]');
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const speaking = parseInt(document.getElementById('speaking').value);
+      const explanation = parseInt(document.getElementById('explanation').value);
+      const execution = parseInt(document.getElementById('execution').value);
+      const questions = parseInt(document.getElementById('questions').value);
+      const feedback = document.getElementById('feedback').value.trim();
+
+      const total = speaking + explanation + execution + questions;
+
+      const entry = {
+        name, email, speaking, explanation, execution, questions, feedback, total
+      };
+
+      scores.push(entry);
+      localStorage.setItem('leaderboard', JSON.stringify(scores));
+      updateLeaderboard();
+      form.reset();
+    });
+
+    function updateLeaderboard() {
+      scores.sort((a, b) => b.total - a.total);
+      tbody.innerHTML = scores.map(s => {
+        const msg = `
+Evaluation Result for ${s.name}
+
+✅ Speaking: ${s.speaking}/10
+✅ Explanation: ${s.explanation}/10
+✅ Code Execution: ${s.execution}/10
+✅ Questions Answered: ${s.questions}/10
+🔢 Total Score: ${s.total}/40
+
+📝 Feedback: ${s.feedback}
+        `.trim();
+
+        const mailLink = `mailto:${s.email}?subject=Your Evaluation Result&body=${encodeURIComponent(msg)}`;
+
+        return `
+          <tr>
+            <td>${s.name}</td>
+            <td><b>${s.total}</b></td>
+            <td>${s.speaking}</td>
+            <td>${s.explanation}</td>
+            <td>${s.execution}</td>
+            <td>${s.questions}</td>
+            <td>${s.feedback}</td>
+            <td><a href="${mailLink}">📧 Send</a></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function resetAll() {
+      if (confirm("Are you sure you want to reset the leaderboard?")) {
+        scores = [];
+        localStorage.removeItem('leaderboard');
+        updateLeaderboard();
+      }
+    }
+
+    updateLeaderboard();
+  </script>
+
+</body>
+</html>
